@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>신조어 사전 — 07년생이 쓰는 말</title>
+  <style>
+    :root {
+      --primary: #0066cc; --primary-focus: #0071e3; --primary-on-dark: #2997ff;
+      --canvas: #ffffff; --canvas-parchment: #f5f5f7;
+      --tile-1: #272729; --tile-2: #2a2a2c;
+      --ink: #1d1d1f; --on-dark: #ffffff; --muted: #cccccc;
+      --ink-80: #333333; --ink-48: #7a7a7a; --hairline: #e0e0e0;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+      background: var(--canvas); color: var(--ink);
+      -webkit-font-smoothing: antialiased; overflow-x: hidden;
+      animation: pageIn .5s ease both;
+    }
+    @keyframes pageIn { from { opacity: 0 } to { opacity: 1 } }
+
+    /* ── Scroll progress ── */
+    #prog {
+      position: fixed; top: 0; left: 0; height: 3px; width: 0;
+      background: linear-gradient(90deg, var(--primary), var(--primary-on-dark));
+      z-index: 9999; border-radius: 0 2px 2px 0;
+      transition: width .08s linear;
+    }
+
+    /* ── Nav ── */
+    .gnav {
+      position: fixed; top: 0; left: 0; right: 0; height: 44px;
+      background: rgba(0,0,0,.88); backdrop-filter: saturate(180%) blur(20px);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 22px; z-index: 1000;
+      transition: height .25s ease, background .25s;
+    }
+    .gnav.shrunk { height: 40px; background: rgba(0,0,0,.95); }
+    .gnav-logo {
+      color: #fff; font-size: 17px; font-weight: 600;
+      letter-spacing: -.374px; text-decoration: none;
+    }
+    .gnav-links { display: flex; gap: 20px; list-style: none; }
+    .gnav-links a {
+      color: rgba(255,255,255,.78); font-size: 12px; letter-spacing: -.12px;
+      text-decoration: none; position: relative; transition: color .15s;
+    }
+    .gnav-links a::after {
+      content: ''; position: absolute; bottom: -2px; left: 0;
+      width: 0; height: 1px; background: #fff; transition: width .2s;
+    }
+    .gnav-links a:hover { color: #fff; }
+    .gnav-links a:hover::after { width: 100%; }
+
+    .snav {
+      position: fixed; top: 44px; left: 0; right: 0; height: 52px;
+      background: rgba(245,245,247,.82); backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid rgba(0,0,0,.08);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 22px; z-index: 999;
+    }
+    .snav-title { font-size: 21px; font-weight: 600; letter-spacing: .231px; }
+    .snav-row { display: flex; align-items: center; gap: 18px; }
+    .snav-link { font-size: 14px; color: var(--primary); text-decoration: none; letter-spacing: -.224px; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--primary); color: #fff;
+      font: 400 17px/1 inherit; letter-spacing: -.374px;
+      padding: 11px 22px; border-radius: 9999px; border: none; cursor: pointer;
+      text-decoration: none;
+      transition: background .15s, transform .1s, box-shadow .15s;
+    }
+    .btn:hover { background: var(--primary-focus); box-shadow: 0 4px 18px rgba(0,102,204,.35); }
+    .btn:active { transform: scale(.95); }
+    .btn-sm { font-size: 14px; padding: 8px 18px; }
+    .btn-ghost {
+      background: transparent; color: var(--primary);
+      border: 1px solid var(--primary);
+      transition: background .15s, transform .1s;
+    }
+    .btn-ghost:hover { background: rgba(0,102,204,.06); box-shadow: none; }
+
+    /* ── Layout ── */
+    main { padding-top: 96px; }
+    .tile { width: 100%; padding: 80px 22px; overflow: hidden; }
+    .tile-light { background: var(--canvas); }
+    .tile-parchment { background: var(--canvas-parchment); }
+    .tile-dark { background: var(--tile-1); }
+    .tile-dark2 { background: var(--tile-2); }
+    .tc { max-width: 980px; margin: 0 auto; text-align: center; }
+
+    /* ── Reveal ── */
+    .rv {
+      opacity: 0; transform: translateY(28px);
+      transition: opacity .55s ease, transform .55s ease;
+    }
+    .rv.on { opacity: 1; transform: none; }
+
+    /* ── Hero ── */
+    .hero { padding: 96px 22px 80px; position: relative; }
+    .hero-particles { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .ptcl {
+      position: absolute; border-radius: 50%;
+      background: var(--primary); opacity: 0;
+      animation: ptclRise var(--d,10s) var(--del,0s) ease-in-out infinite;
+    }
+    @keyframes ptclRise {
+      0%   { transform: translateY(110%) scale(0); opacity: 0; }
+      10%  { opacity: .055; }
+      90%  { opacity: .055; }
+      100% { transform: translateY(-110vh) scale(1.4); opacity: 0; }
+    }
+    .hero-eye {
+      font-size: 14px; font-weight: 600; letter-spacing: -.224px; color: var(--ink-48);
+      margin-bottom: 20px; opacity: 0; animation: fup .6s .15s ease both;
+    }
+    .hero-h1 {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+      font-size: 56px; font-weight: 600; line-height: 1.07;
+      letter-spacing: -.28px; margin-bottom: 16px;
+    }
+    .hero-h1 .w {
+      display: inline-block; opacity: 0; transform: translateY(18px);
+      animation: fup .45s ease both;
+    }
+    .hero-sub {
+      font-size: 28px; font-weight: 400; line-height: 1.14;
+      letter-spacing: .196px; color: var(--ink-80); margin-bottom: 36px;
+      opacity: 0; animation: fup .6s .9s ease both;
+    }
+    .hero-btns {
+      display: flex; justify-content: center; gap: 14px; flex-wrap: wrap;
+      opacity: 0; animation: fup .6s 1.1s ease both;
+    }
+    @keyframes fup { to { opacity: 1; transform: none; } }
+
+    /* ── Stats ── */
+    .stats {
+      background: var(--canvas-parchment);
+      display: flex; justify-content: center; gap: 64px; padding: 48px 22px;
+    }
+    .stat { text-align: center; }
+    .stat-n {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+      font-size: 40px; font-weight: 600; letter-spacing: -.374px;
+      line-height: 1.1; color: var(--primary);
+    }
+    .stat-l { font-size: 14px; letter-spacing: -.224px; color: var(--ink-48); margin-top: 4px; }
+
+    /* ── Section heads ── */
+    .sh {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+      font-size: 40px; font-weight: 600; line-height: 1.1; margin-bottom: 12px;
+    }
+    .sh.dk { color: var(--on-dark); }
+    .st { font-size: 21px; font-weight: 400; line-height: 1.19; color: var(--ink-80); margin-bottom: 48px; }
+    .st.dk { color: var(--muted); }
+
+    /* ── Featured ── */
+    .feat-eye { font-size: 14px; font-weight: 600; letter-spacing: -.224px; color: var(--muted); margin-bottom: 8px; }
+    .feat-term {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+      font-size: 56px; font-weight: 600; line-height: 1.07; letter-spacing: -.28px;
+      color: var(--on-dark); margin-bottom: 10px;
+      animation: glow 3.5s ease-in-out infinite;
+    }
+    @keyframes glow {
+      0%,100% { text-shadow: 0 0 0 rgba(41,151,255,0); }
+      50%      { text-shadow: 0 0 48px rgba(41,151,255,.32); }
+    }
+    .feat-read { font-size: 17px; color: var(--muted); letter-spacing: -.374px; margin-bottom: 14px; }
+    .feat-def  { font-size: 21px; font-weight: 400; line-height: 1.5; color: var(--muted); max-width: 620px; margin: 0 auto 28px; }
+    .feat-ex   { font-size: 17px; color: rgba(255,255,255,.4); font-style: italic; letter-spacing: -.374px; margin-bottom: 40px; }
+
+    /* ── Search ── */
+    .search-row { display: flex; justify-content: center; margin-bottom: 20px; }
+    .search-box { position: relative; width: 100%; max-width: 480px; }
+    .search-icon { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--ink-48); pointer-events: none; }
+    .search-inp {
+      width: 100%; height: 44px; padding: 0 20px 0 44px;
+      font: 17px/1 inherit; color: var(--ink); background: var(--canvas);
+      border: 1px solid rgba(0,0,0,.1); border-radius: 9999px; outline: none;
+      transition: border-color .2s, box-shadow .2s, transform .2s;
+    }
+    .search-inp:focus {
+      border-color: var(--primary-focus);
+      box-shadow: 0 0 0 3px rgba(0,113,227,.18);
+      transform: scale(1.01);
+    }
+    .search-inp::placeholder { color: var(--ink-48); }
+
+    /* ── Chips ── */
+    .chips { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 48px; }
+    .chip {
+      padding: 8px 16px; border-radius: 9999px; font: 14px/1 inherit;
+      letter-spacing: -.224px; background: var(--canvas); color: var(--ink);
+      border: 1px solid var(--hairline); cursor: pointer;
+      position: relative; overflow: hidden;
+      transition: border-color .18s, color .18s, transform .15s, background .18s;
+    }
+    .chip:hover { border-color: var(--primary); color: var(--primary); transform: translateY(-1px); }
+    .chip.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .rpl { position: absolute; border-radius: 50%; background: rgba(255,255,255,.38); transform: scale(0); animation: rpl .4s ease-out; pointer-events: none; }
+    @keyframes rpl { to { transform: scale(5); opacity: 0; } }
+
+    /* ── Flip cards ── */
+    .grid {
+      display: grid; grid-template-columns: repeat(4,1fr); gap: 20px;
+      text-align: left;
+    }
+    .cw { perspective: 1200px; height: 264px; opacity: 0; transform: translateY(22px); transition: opacity .45s ease, transform .45s ease; }
+    .cw.on { opacity: 1; transform: none; }
+    .card {
+      position: relative; width: 100%; height: 100%;
+      transform-style: preserve-3d;
+      transition: transform .6s cubic-bezier(.34,1.2,.64,1);
+      cursor: pointer;
+    }
+    .card.flip { transform: rotateY(180deg); }
+    .face {
+      position: absolute; inset: 0; border-radius: 18px; padding: 22px;
+      backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      display: flex; flex-direction: column;
+    }
+    .front {
+      background: var(--canvas); border: 1px solid var(--hairline);
+      transition: box-shadow .25s, border-color .25s;
+    }
+    .cw:hover .front { box-shadow: 0 8px 32px rgba(0,0,0,.1); border-color: rgba(0,102,204,.22); }
+    .back { background: var(--tile-1); transform: rotateY(180deg); }
+
+    .ctag {
+      display: inline-block; font-size: 11px; font-weight: 600;
+      color: var(--primary); background: rgba(0,102,204,.09);
+      padding: 3px 10px; border-radius: 9999px; margin-bottom: 10px; align-self: flex-start;
+    }
+    .back .ctag { color: var(--primary-on-dark); background: rgba(41,151,255,.15); }
+    .cterm {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+      font-size: 34px; font-weight: 600; letter-spacing: -.374px;
+      line-height: 1.1; color: var(--ink); flex: 1;
+    }
+    .cread { font-size: 11px; color: var(--ink-48); letter-spacing: -.12px; margin-bottom: 6px; }
+    .chint { font-size: 11px; color: var(--ink-48); margin-top: auto; display: flex; align-items: center; gap: 4px; }
+    .chint-icon { display: inline-block; animation: spin2 2.8s ease-in-out infinite; }
+    @keyframes spin2 { 0%,100%{transform:rotate(0)} 50%{transform:rotate(180deg)} }
+
+    .bdef {
+      font-size: 13px; line-height: 1.55; color: rgba(255,255,255,.82);
+      flex: 1; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .bex {
+      font-size: 12px; color: rgba(255,255,255,.45); line-height: 1.5;
+      border-left: 2px solid rgba(41,151,255,.4); padding-left: 10px;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .bmore {
+      align-self: flex-start; background: rgba(255,255,255,.1);
+      border: 1px solid rgba(255,255,255,.2); color: #fff;
+      font: 13px/1 inherit; padding: 6px 14px; border-radius: 9999px;
+      cursor: pointer; transition: background .15s; letter-spacing: -.12px;
+    }
+    .bmore:hover { background: rgba(255,255,255,.18); }
+
+    .no-r { display: none; text-align: center; padding: 64px; color: var(--ink-48); font-size: 17px; grid-column: 1/-1; }
+    .no-r.on { display: block; }
+
+    /* ── Modal ── */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.46);
+      backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center;
+      z-index: 2000; padding: 24px;
+      opacity: 0; pointer-events: none; transition: opacity .2s;
+    }
+    .overlay.on { opacity: 1; pointer-events: all; }
+    .modal {
+      background: var(--canvas); border-radius: 22px; padding: 40px;
+      max-width: 480px; width: 100%; position: relative;
+      transform: scale(.88) translateY(16px);
+      transition: transform .28s cubic-bezier(.34,1.56,.64,1);
+    }
+    .overlay.on .modal { transform: none; }
+    .mcls {
+      position: absolute; top: 18px; right: 18px;
+      background: rgba(0,0,0,.06); border: none; width: 30px; height: 30px;
+      border-radius: 9999px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: var(--ink-48); font-size: 14px;
+      transition: background .15s, transform .2s;
+    }
+    .mcls:hover { background: rgba(0,0,0,.12); transform: rotate(90deg); }
+    .mtag { display: inline-block; font-size: 11px; font-weight: 600; color: var(--primary); background: rgba(0,102,204,.08); padding: 3px 10px; border-radius: 9999px; margin-bottom: 16px; }
+    .mterm { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; font-size: 40px; font-weight: 600; line-height: 1.1; letter-spacing: -.374px; margin-bottom: 6px; }
+    .mread { font-size: 14px; color: var(--ink-48); letter-spacing: -.224px; margin-bottom: 20px; }
+    .mdef  { font-size: 17px; line-height: 1.47; letter-spacing: -.374px; margin-bottom: 20px; }
+    .mexl  { font-size: 11px; font-weight: 600; letter-spacing: .08em; color: var(--ink-48); text-transform: uppercase; margin-bottom: 8px; }
+    .mex   { font-size: 17px; line-height: 1.47; letter-spacing: -.374px; color: var(--ink-80); border-left: 3px solid var(--primary); padding-left: 16px; }
+    .mcopy {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: none; border: 1px solid var(--hairline);
+      font: 13px/1 inherit; color: var(--ink-48);
+      padding: 7px 14px; border-radius: 9999px; cursor: pointer;
+      margin-top: 20px; transition: all .15s; letter-spacing: -.12px;
+    }
+    .mcopy:hover { border-color: var(--primary); color: var(--primary); }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed; bottom: 32px; left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--ink); color: #fff; font-size: 14px;
+      padding: 10px 20px; border-radius: 9999px; z-index: 9999;
+      opacity: 0; pointer-events: none;
+      transition: all .3s cubic-bezier(.34,1.56,.64,1);
+    }
+    .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ── Quiz ── */
+    .qwrap { max-width: 620px; margin: 0 auto; }
+    .qbar { height: 4px; background: rgba(255,255,255,.1); border-radius: 2px; margin-bottom: 20px; overflow: hidden; }
+    .qfill { height: 100%; background: var(--primary-on-dark); border-radius: 2px; transition: width .5s cubic-bezier(.34,1.56,.64,1); }
+    .qscore { font-size: 14px; color: var(--muted); letter-spacing: -.224px; margin-bottom: 18px; }
+    .qtext {
+      font-size: 22px; font-weight: 300; line-height: 1.5; color: var(--on-dark);
+      margin-bottom: 28px; min-height: 66px;
+      transition: opacity .22s, transform .22s;
+    }
+    .qtext.out { opacity: 0; transform: translateX(-24px); }
+    .qopts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .qopt {
+      background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14);
+      border-radius: 18px; padding: 18px; font: 600 20px/1 inherit;
+      color: var(--on-dark); cursor: pointer; text-align: center;
+      transition: background .15s, border-color .15s, transform .15s;
+      letter-spacing: -.374px;
+    }
+    .qopt:hover:not(:disabled) { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.32); transform: scale(1.03); }
+    .qopt:active:not(:disabled) { transform: scale(.97); }
+    .qopt.ok  { background: rgba(52,199,89,.22); border-color: #34c759; animation: bounce .4s ease; }
+    .qopt.bad { background: rgba(255,59,48,.18); border-color: #ff3b30; animation: shake  .4s ease; }
+    @keyframes bounce { 0%{transform:scale(1)} 35%{transform:scale(1.07)} 65%{transform:scale(.97)} 100%{transform:scale(1)} }
+    @keyframes shake  { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-6px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
+    .qfb { font-size: 15px; line-height: 1.5; letter-spacing: -.224px; margin-top: 18px; min-height: 20px; color: var(--on-dark); }
+
+    /* ── Confetti canvas ── */
+    #cv { position: fixed; inset: 0; pointer-events: none; z-index: 9998; }
+
+    /* ── Footer ── */
+    footer { background: var(--canvas-parchment); padding: 64px 22px; border-top: 1px solid var(--hairline); }
+    .fc { max-width: 980px; margin: 0 auto; }
+    .fg { display: grid; grid-template-columns: repeat(4,1fr); gap: 24px; padding-bottom: 40px; border-bottom: 1px solid var(--hairline); margin-bottom: 24px; }
+    .ft { font-size: 14px; font-weight: 600; letter-spacing: -.224px; margin-bottom: 10px; }
+    .fl { list-style: none; }
+    .fl a { font-size: 17px; color: var(--ink-80); text-decoration: none; line-height: 2.41; display: block; transition: color .15s; }
+    .fl a:hover { color: var(--primary); }
+    .flegal { font-size: 12px; color: var(--ink-48); letter-spacing: -.12px; line-height: 1.5; }
+
+    /* ── Responsive ── */
+    @media (max-width:1068px) { .grid { grid-template-columns: repeat(3,1fr); } }
+    @media (max-width:834px)  {
+      .grid { grid-template-columns: repeat(2,1fr); }
+      .hero-h1 { font-size: 40px; } .hero-sub { font-size: 21px; }
+      .fg { grid-template-columns: repeat(2,1fr); }
+      .gnav-links { display: none; } .stats { gap: 32px; }
+      .qopts { grid-template-columns: 1fr; }
+    }
+    @media (max-width:640px)  {
+      .grid { grid-template-columns: 1fr; } .cw { height: 240px; }
+      .hero-h1 { font-size: 34px; } .tile { padding: 56px 20px; }
+      .fg { grid-template-columns: 1fr; gap: 28px; }
+      .modal { padding: 28px 22px; }
+      .stats { flex-direction: column; align-items: center; gap: 28px; }
+    }
+    @media (max-width:419px)  { .hero-h1 { font-size: 28px; } .hero-sub { font-size: 18px; } }
+  </style>
+</head>
+<body>
+
+<div id="prog"></div>
+
+<nav class="gnav" id="gnav">
+  <a href="#" class="gnav-logo">신조어 사전</a>
+  <ul class="gnav-links">
+    <li><a href="#dict">사전</a></li>
+    <li><a href="#quiz">퀴즈</a></li>
+    <li><a href="#feat">오늘의 단어</a></li>
+  </ul>
+</nav>
+
+<div class="snav">
+  <span class="snav-title">07년생 신조어</span>
+  <div class="snav-row">
+    <a href="#quiz" class="snav-link">퀴즈 풀기</a>
+    <a href="#dict" class="btn btn-sm">둘러보기</a>
+  </div>
+</div>
+
+<main>
+
+  <!-- Hero -->
+  <section class="tile tile-light hero">
+    <div class="hero-particles" id="ptcls"></div>
+    <div class="tc" style="position:relative;z-index:1">
+      <p class="hero-eye">Z세대 언어 가이드 · 2025</p>
+      <h1 class="hero-h1" id="h1"></h1>
+      <p class="hero-sub">킹받는다, 현타온다, 야르~<br>이제 완벽하게 이해해봐요.</p>
+      <div class="hero-btns">
+        <a href="#dict" class="btn">사전 보기</a>
+        <a href="#quiz" class="btn btn-ghost">퀴즈 풀기</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <div class="stats" id="stats">
+    <div class="stat rv"><div class="stat-n" data-to="16">0</div><div class="stat-l">신조어 수록</div></div>
+    <div class="stat rv" style="transition-delay:.1s"><div class="stat-n" data-to="4">0</div><div class="stat-l">카테고리</div></div>
+    <div class="stat rv" style="transition-delay:.2s"><div class="stat-n" data-to="2025">0</div><div class="stat-l">최신 업데이트</div></div>
+  </div>
+
+  <!-- Featured -->
+  <section class="tile tile-dark" id="feat">
+    <div class="tc rv">
+      <p class="feat-eye">오늘의 신조어</p>
+      <h2 class="feat-term" id="ftm"></h2>
+      <p class="feat-read" id="frd"></p>
+      <p class="feat-def"  id="fdf"></p>
+      <p class="feat-ex"   id="fex"></p>
+      <button class="btn" id="fbtn">자세히 보기</button>
+    </div>
+  </section>
+
+  <!-- Dictionary -->
+  <section class="tile tile-parchment" id="dict">
+    <div class="tc">
+      <h2 class="sh rv">신조어 사전</h2>
+      <p class="st rv" style="transition-delay:.08s">카드를 클릭하면 뒤집혀요.</p>
+
+      <div class="search-row rv" style="transition-delay:.12s">
+        <div class="search-box">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input class="search-inp" id="sinp" placeholder="신조어 검색..." oninput="doFilter()">
+        </div>
+      </div>
+
+      <div class="chips rv" id="chips" style="transition-delay:.16s">
+        <button class="chip on" onclick="byCat('전체',this)">전체</button>
+        <button class="chip"    onclick="byCat('감정',this)">감정</button>
+        <button class="chip"    onclick="byCat('일상',this)">일상</button>
+        <button class="chip"    onclick="byCat('스타일',this)">스타일</button>
+        <button class="chip"    onclick="byCat('관계',this)">관계</button>
+      </div>
+
+      <div class="grid" id="grid"></div>
+      <p class="no-r" id="nor">검색 결과가 없어요.</p>
+    </div>
+  </section>
+
+  <!-- Quiz -->
+  <section class="tile tile-dark2" id="quiz">
+    <div class="tc">
+      <h2 class="sh dk rv">신조어 퀴즈</h2>
+      <p class="st dk rv" style="transition-delay:.08s">내가 얼마나 알고 있는지 확인해봐요.</p>
+      <div class="qwrap rv" style="transition-delay:.14s">
+        <div class="qbar"><div class="qfill" id="qfill" style="width:0"></div></div>
+        <p class="qscore" id="qsc">총 5문제</p>
+        <p class="qtext"  id="qtx">설명을 읽고 해당하는 신조어를 맞혀보세요!</p>
+        <div class="qopts" id="qopts">
+          <button class="btn" onclick="startQ()" style="grid-column:span 2;justify-self:center;padding:14px 40px;font-size:18px">퀴즈 시작하기</button>
+        </div>
+        <p class="qfb" id="qfb"></p>
+        <div id="qnxt" style="display:none;margin-top:22px">
+          <button class="btn" onclick="nextQ()">다음 문제 →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="fc">
+    <div class="fg">
+      <div><p class="ft">탐색</p><ul class="fl"><li><a href="#dict">전체 사전</a></li><li><a href="#quiz">신조어 퀴즈</a></li><li><a href="#feat">오늘의 신조어</a></li></ul></div>
+      <div><p class="ft">카테고리</p><ul class="fl"><li><a href="#" onclick="byCat('감정',null);goTo('#dict');return false">감정</a></li><li><a href="#" onclick="byCat('일상',null);goTo('#dict');return false">일상</a></li><li><a href="#" onclick="byCat('스타일',null);goTo('#dict');return false">스타일</a></li><li><a href="#" onclick="byCat('관계',null);goTo('#dict');return false">관계</a></li></ul></div>
+      <div><p class="ft">정보</p><ul class="fl"><li><a href="#">소개</a></li><li><a href="#">업데이트</a></li><li><a href="#">제보하기</a></li></ul></div>
+      <div><p class="ft">기타</p><ul class="fl"><li><a href="#">개인정보처리방침</a></li><li><a href="#">이용약관</a></li><li><a href="#">문의하기</a></li></ul></div>
+    </div>
+    <p class="flegal">Copyright © 2025 신조어 사전. 교육 목적으로 제작되었습니다.</p>
+  </div>
+</footer>
+
+<!-- Modal -->
+<div class="overlay" id="ov" onclick="if(event.target===this)closeM()">
+  <div class="modal">
+    <button class="mcls" onclick="closeM()">✕</button>
+    <span class="mtag" id="mtag"></span>
+    <h2 class="mterm" id="mtrm"></h2>
+    <p class="mread" id="mrd"></p>
+    <p class="mdef"  id="mdf"></p>
+    <p class="mexl">예문</p>
+    <p class="mex"   id="mex"></p>
+    <button class="mcopy" onclick="copyIt()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      단어 복사
+    </button>
+  </div>
+</div>
+
+<div class="toast" id="tst"></div>
+<canvas id="cv"></canvas>
+
+<script>
+const DATA = [
+  { term:"킹받다",  read:"킹-받-따  ·  King + 열받다",                   cat:"감정",  def:"'열받다'에 '킹(King)'을 붙인 합성어로 매우 화가 난다는 뜻. 피식대학 김민수가 tvN 유퀴즈에 출연한 2021년 이후 폭발적으로 퍼졌어요.", ex:"\"버스가 딱 내 앞에서 문 닫고 출발했어. 진짜 킹받는다.\"" },
+  { term:"뇌절",    read:"뇌-절  ·  1절→2절→뇌절로 이어진 인터넷 밈",    cat:"감정",  def:"적당한 시점에 끊지 못하고 같은 말·행동을 반복해 상대를 질리게 하는 것. '1절만 해라'가 변형되어 생긴 표현이에요.", ex:"\"그 밈 처음엔 웃겼는데 세 번째 보니까 뇌절이다.\"" },
+  { term:"현타",    read:"현-타  ·  현자타임(현실 자각 타임)의 줄임말",    cat:"감정",  def:"'현자타임(현실 자각 타임)'의 줄임말. 흥분·망상 상태에서 갑자기 현실을 자각하며 찾아오는 허무하고 공허한 감정이에요.", ex:"\"여행 마지막 날 캐리어 싸다가 현타 왔어. 이제 현실이잖아.\"" },
+  { term:"스불재",  read:"스-불-재  ·  스스로 불러온 재앙",               cat:"일상",  def:"스스로 불러온 재앙의 줄임말. 1997년 애니 '영혼기병 라젠카' 주제가 가사에서 유래했어요. 자업자득과 같은 의미예요.", ex:"\"시험 전날 밤새 유튜브 보다가 망했어. 완전 스불재지.\"" },
+  { term:"억텐",    read:"억-텐  ·  억지 텐션",                            cat:"감정",  def:"억지로 내는 텐션의 줄임말. 피곤하거나 기분이 별로지만 억지로 밝고 에너지 넘치게 행동하는 것. 인터넷 방송 문화에서 유래했어요.", ex:"\"오늘 진짜 피곤한데 모임이라 억텐으로 웃고 있어.\"" },
+  { term:"리즈시절", read:"리-즈-시-절  ·  리즈 유나이티드 + 시절",        cat:"일상",  def:"지나간 전성기·황금기. 2004년 맨유 이적 후 부진해진 앨런 스미스를 보며 한국 축구팬들이 만든 표현. BBC도 한국발 신조어로 보도했어요.", ex:"\"이 사진 봐봐, 완전 내 리즈시절이다. 지금이랑 너무 달라.\"" },
+  { term:"취존",    read:"취-존  ·  취향 존중",                            cat:"관계",  def:"취향 존중의 줄임말. '취향입니다 존중해주시죠'에서 유래. 내 스타일은 아니지만 상대방의 취향을 인정한다는 의미예요.", ex:"\"그 노래 내 스타일은 아닌데... 취존합니다!\"" },
+  { term:"느좋",    read:"느-좋  ·  느낌 좋다",                            cat:"스타일", def:"느낌 좋다의 줄임말. '힙하다'와 비슷한 맥락으로, 예쁘다·멋지다·감성적이다 같은 긍정적인 느낌을 표현하는 만능 칭찬어예요.", ex:"\"느좋 카페 발견했다! 이 사진 진짜 느좋이야.\"" },
+  { term:"밤티",    read:"밤-티  ·  라인플레이 유저 닉네임에서 유래",       cat:"스타일", def:"외모나 스타일이 촌스럽거나 세련되지 않은 것. 라인플레이 게임의 '밤티' 유저 아바타가 밈으로 퍼지면서 생긴 신조어예요.", ex:"\"오늘 나 왜 이렇게 밤티지? 이 모자 완전 밤티 난다.\"" },
+  { term:"야르",    read:"야-르  ·  일본어 やれ(야레)에서 유래",            cat:"감정",  def:"기분이 좋거나 신날 때 내는 감탄사. '야호'와 비슷하지만 상황에 따라 '어이구', '드디어' 등 다양한 뉘앙스로도 써요.", ex:"\"야르~ 드디어 시험 끝났다!\"" },
+  { term:"감다뒤",  read:"감-다-뒤  ·  감(이) 다 뒤졌다",                  cat:"감정",  def:"'감이 다 뒤졌다'의 줄임말. 기대했던 것이 실망스럽거나 기대에 못 미쳤을 때 쓰는 표현. 반대말은 '감다살'이에요.", ex:"\"웃기다더니 하나도 안 웃겨… 완전 감다뒤다.\"" },
+  { term:"추구미",  read:"추-구-미  ·  追求 + 美",                          cat:"스타일", def:"내가 목표로 하는 미적 스타일·이미지·감성. Z세대 트위터에서 유래해 패션·뷰티·음악 등 취향이 드러나는 모든 분야에서 써요.", ex:"\"완전 내 추구미! 저 배우 스타일 너무 좋아.\"" },
+  { term:"테토·에겐", read:"테토 = 테스토스테론  ·  에겐 = 에스트로겐",     cat:"관계",  def:"성 호르몬 특징으로 성격 유형을 나누는 표현. 테토형은 직설적·주도적, 에겐형은 공감적·눈치 빠른 성향. MBTI 다음으로 유행한 유형 분류예요.", ex:"\"쟤 완전 테토남이야. 항상 솔직하고 직접적이잖아.\"" },
+  { term:"잼얘",    read:"잼-얘  ·  재밌는 얘기",                          cat:"일상",  def:"재밌는 이야기의 줄임말. 내 잼얘를 들으려면 네 잼얘 먼저 꺼내라는 식으로 대화를 시작할 때 쓰는 표현이에요.", ex:"\"야 잼얘 없어? 나 오늘 완전 신기한 일 있었는데.\"" },
+  { term:"분깨미",  read:"분-깨-미  ·  분위기 깨서 미안",                  cat:"일상",  def:"분위기 깨서 미안하다의 줄임말. 의도치 않게 모임이나 대화 흐름을 방해했을 때 유머 섞인 사과로 쓰는 표현이에요.", ex:"\"진지한 얘기 중에 실수했어. 분깨미ㅋㅋ\"" },
+  { term:"아자스",  read:"아-자-스  ·  日 あざっス에서 유래",               cat:"일상",  def:"일본어 '아리가또고자이마스'의 줄임 'あざっス'가 한국화된 표현. 틱톡커 닥터후가 유행시켰어요. 가볍게 감사 표현하거나 장난스럽게 써요.", ex:"\"추천해줘서 아자스~ 완전 내 취향이야!\"" }
+];
+
+/* ── State ── */
+let curCat = '전체', modalIdx = null;
+let qArr = [], qIdx = 0, qScore = 0, qDone = false;
+
+/* ── Particles ── */
+!function(){
+  const c = document.getElementById('ptcls');
+  for(let i=0;i<20;i++){
+    const p = document.createElement('div');
+    p.className='ptcl';
+    const s = Math.random()*9+4;
+    p.style.cssText=`width:${s}px;height:${s}px;left:${Math.random()*100}%;--d:${Math.random()*10+8}s;--del:${Math.random()*9}s`;
+    c.appendChild(p);
+  }
+}();
+
+/* ── Hero headline word-by-word ── */
+!function(){
+  const words = ['요즘','07년생들이','쓰는','신조어'];
+  const el = document.getElementById('h1');
+  words.forEach((w,i)=>{
+    const s=document.createElement('span');
+    s.className='w'; s.textContent=w+' ';
+    s.style.animationDelay=`${.3+i*.15}s`;
+    el.appendChild(s);
+  });
+}();
+
+/* ── Featured (random) ── */
+!function(){
+  const d = DATA[Math.floor(Math.random()*DATA.length)];
+  const i = DATA.indexOf(d);
+  document.getElementById('ftm').textContent = d.term;
+  document.getElementById('frd').textContent = d.read;
+  document.getElementById('fdf').textContent = d.def;
+  document.getElementById('fex').textContent = d.ex;
+  document.getElementById('fbtn').onclick = ()=>openM(i);
+}();
+
+/* ── Scroll progress + nav shrink ── */
+window.addEventListener('scroll', ()=>{
+  const p = window.scrollY/(document.body.scrollHeight-window.innerHeight);
+  document.getElementById('prog').style.width = (p*100)+'%';
+  document.getElementById('gnav').classList.toggle('shrunk', window.scrollY>60);
+}, {passive:true});
+
+/* ── Reveal observer ── */
+const rvObs = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(!e.isIntersecting) return;
+    e.target.classList.add('on');
+    // count-up for stat numbers
+    e.target.querySelectorAll('.stat-n[data-to]').forEach(el=>{
+      if(el.dataset.counted) return;
+      el.dataset.counted=1;
+      countUp(el, +el.dataset.to);
+    });
+    rvObs.unobserve(e.target);
+  });
+},{threshold:.14,rootMargin:'0px 0px -36px 0px'});
+document.querySelectorAll('.rv').forEach(el=>rvObs.observe(el));
+
+function countUp(el, target, dur=1200){
+  const from = target>100 ? target-40 : 0;
+  const t0 = performance.now();
+  (function frame(now){
+    const p = Math.min((now-t0)/dur,1);
+    const e = 1-Math.pow(1-p,3);
+    el.textContent = Math.floor(from+(target-from)*e);
+    if(p<1) requestAnimationFrame(frame);
+    else el.textContent = target;
+  })(t0);
+}
+
+/* ── Card render ── */
+function renderCards(list){
+  const g = document.getElementById('grid');
+  const nr = document.getElementById('nor');
+  if(!list.length){ g.innerHTML=''; nr.classList.add('on'); return; }
+  nr.classList.remove('on');
+  g.innerHTML = list.map(d=>{
+    const i = DATA.indexOf(d);
+    return `<div class="cw" data-i="${i}">
+      <div class="card" id="c${i}">
+        <div class="face front" data-i="${i}">
+          <span class="ctag">${d.cat}</span>
+          <div class="cterm">${d.term}</div>
+          <div class="cread">${d.read}</div>
+          <div class="chint"><span class="chint-icon">↩</span> 탭해서 뒤집기</div>
+        </div>
+        <div class="face back">
+          <span class="ctag">${d.cat}</span>
+          <p class="bdef">${d.def}</p>
+          <p class="bex">${d.ex}</p>
+          <button class="bmore" data-i="${i}">자세히 보기 →</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Entrance observer
+  document.querySelectorAll('.cw').forEach((el,i)=>{
+    el.style.transitionDelay = `${i*.04}s`;
+    cwObs.observe(el);
+  });
+
+  // Click front → flip (clear inline tilt transform first)
+  document.querySelectorAll('.face.front').forEach(f=>{
+    f.addEventListener('click', ()=>{
+      const c = document.getElementById('c'+f.dataset.i);
+      c.style.transform = '';
+      c.classList.add('flip');
+    });
+    f.addEventListener('mousemove', tilt);
+    f.addEventListener('mouseleave', untilt);
+  });
+
+  // Click back → flip back (ignore 자세히 button)
+  document.querySelectorAll('.face.back').forEach(b=>{
+    b.addEventListener('click', e=>{
+      if(e.target.closest('.bmore')) return;
+      b.closest('.card').style.transform = '';
+      b.closest('.card').classList.remove('flip');
+    });
+  });
+
+  // Back "자세히" button
+  document.querySelectorAll('.bmore').forEach(b=>{
+    b.addEventListener('click', e=>{ e.stopPropagation(); openM(+b.dataset.i); });
+  });
+}
+
+const cwObs = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('on'); cwObs.unobserve(e.target); } });
+},{threshold:.1});
+
+function tilt(e){
+  const c = document.getElementById('c'+this.dataset.i);
+  if(c.classList.contains('flip')) return;
+  const r = this.getBoundingClientRect();
+  const x = (e.clientX-r.left)/r.width-.5;
+  const y = (e.clientY-r.top)/r.height-.5;
+  c.style.transform = `perspective(1000px) rotateX(${-y*10}deg) rotateY(${x*10}deg) translateY(-4px) scale(1.02)`;
+}
+function untilt(){
+  const c = document.getElementById('c'+this.dataset.i);
+  if(!c.classList.contains('flip')) c.style.transform='';
+}
+
+/* ── Filter ── */
+function doFilter(){
+  const q = document.getElementById('sinp').value.toLowerCase().trim();
+  let l = DATA;
+  if(curCat!=='전체') l=l.filter(d=>d.cat===curCat);
+  if(q) l=l.filter(d=>d.term.toLowerCase().includes(q)||d.def.toLowerCase().includes(q)||d.read.toLowerCase().includes(q));
+  renderCards(l);
+}
+
+function byCat(cat, btn){
+  curCat = cat;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on', c.textContent.trim()===cat));
+  if(btn){ addRipple(btn); }
+  doFilter();
+}
+
+function addRipple(btn){
+  const r=document.createElement('span'); r.className='rpl';
+  const s=Math.max(btn.offsetWidth,btn.offsetHeight);
+  r.style.cssText=`width:${s}px;height:${s}px;left:${(btn.offsetWidth-s)/2}px;top:${(btn.offsetHeight-s)/2}px`;
+  btn.appendChild(r); setTimeout(()=>r.remove(),500);
+}
+
+/* ── Modal ── */
+function openM(i){
+  modalIdx=i; const d=DATA[i];
+  document.getElementById('mtag').textContent=d.cat;
+  document.getElementById('mtrm').textContent=d.term;
+  document.getElementById('mrd').textContent=d.read;
+  document.getElementById('mdf').textContent=d.def;
+  document.getElementById('mex').textContent=d.ex;
+  document.getElementById('ov').classList.add('on');
+  document.body.style.overflow='hidden';
+}
+function closeM(){
+  document.getElementById('ov').classList.remove('on');
+  document.body.style.overflow='';
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeM(); });
+
+function copyIt(){
+  if(modalIdx===null) return;
+  navigator.clipboard.writeText(DATA[modalIdx].term).then(()=>toast('복사됐어요!'));
+}
+function toast(msg){
+  const t=document.getElementById('tst');
+  t.textContent=msg; t.classList.add('on');
+  setTimeout(()=>t.classList.remove('on'),2200);
+}
+
+/* ── Quiz ── */
+function startQ(){
+  qArr=[...DATA].sort(()=>Math.random()-.5).slice(0,5).map(d=>({
+    def:d.def, correct:d.term, ex:d.ex,
+    opts:[d.term,...DATA.filter(x=>x.term!==d.term).sort(()=>Math.random()-.5).slice(0,3).map(x=>x.term)].sort(()=>Math.random()-.5)
+  }));
+  qIdx=0; qScore=0; qDone=false; showQ();
+}
+
+function showQ(){
+  const q=qArr[qIdx];
+  document.getElementById('qfill').style.width=(qIdx/qArr.length*100)+'%';
+  document.getElementById('qsc').textContent=`${qIdx+1} / ${qArr.length} 문제`;
+  document.getElementById('qfb').textContent='';
+  document.getElementById('qnxt').style.display='none';
+  qDone=false;
+
+  const tx=document.getElementById('qtx');
+  tx.classList.add('out');
+  setTimeout(()=>{
+    tx.textContent=`"${q.def.slice(0,80)}…"`;
+    tx.classList.remove('out');
+  },220);
+
+  document.getElementById('qopts').innerHTML=q.opts.map((_,i)=>
+    `<button class="qopt" onclick="ansQ(${i})">${q.opts[i]}</button>`
+  ).join('');
+}
+
+function ansQ(oi){
+  if(qDone) return; qDone=true;
+  const q=qArr[qIdx];
+  const sel=q.opts[oi];
+  document.querySelectorAll('.qopt').forEach((b,i)=>{
+    b.disabled=true;
+    if(q.opts[i]===q.correct) b.classList.add('ok');
+    else if(i===oi) b.classList.add('bad');
+  });
+  const fb=document.getElementById('qfb');
+  if(sel===q.correct){
+    qScore++; fb.textContent='정답! '+q.ex; fb.style.color='#34c759';
+  } else {
+    fb.textContent=`틀렸어요. 정답은 "${q.correct}"이에요. ${q.ex}`; fb.style.color='#ff6b6b';
+  }
+  if(qIdx<qArr.length-1) document.getElementById('qnxt').style.display='block';
+  else setTimeout(endQ,1700);
+}
+
+function nextQ(){ qIdx++; showQ(); }
+
+function endQ(){
+  const t=qArr.length;
+  const msg=qScore===t?'완벽해요! 신조어 마스터!':qScore>=4?'거의 다 맞혔어요!':qScore>=2?'꽤 알고 있네요!':'조금 더 공부해봐요!';
+  document.getElementById('qfill').style.width='100%';
+  document.getElementById('qsc').textContent='최종 점수';
+  document.getElementById('qtx').textContent=`${qScore} / ${t} 정답 — ${msg}`;
+  document.getElementById('qopts').innerHTML=`<button class="btn" onclick="startQ()" style="grid-column:span 2;justify-self:center;padding:14px 40px;font-size:18px">다시 도전하기</button>`;
+  document.getElementById('qfb').textContent='';
+  document.getElementById('qnxt').style.display='none';
+  if(qScore>=4) confetti();
+}
+
+/* ── Confetti ── */
+function confetti(){
+  const cv=document.getElementById('cv');
+  const cx=cv.getContext('2d');
+  cv.width=innerWidth; cv.height=innerHeight;
+  const cols=['#0066cc','#34c759','#ff9f0a','#ff3b30','#af52de','#2997ff','#ff2d55','#ffcc02'];
+  const pp=Array.from({length:130},()=>({
+    x:Math.random()*cv.width, y:-10-Math.random()*120,
+    w:Math.random()*11+4, h:Math.random()*6+3,
+    col:cols[Math.floor(Math.random()*cols.length)],
+    rot:Math.random()*Math.PI*2,
+    vx:(Math.random()-.5)*4.5, vy:Math.random()*3+2,
+    vr:(Math.random()-.5)*.18, op:1
+  }));
+  let fr=0;
+  (function draw(){
+    cx.clearRect(0,0,cv.width,cv.height);
+    let alive=false;
+    pp.forEach(p=>{
+      p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr;
+      if(p.y>cv.height*.55) p.op-=.016;
+      if(p.op>0) alive=true;
+      cx.save(); cx.globalAlpha=Math.max(p.op,0);
+      cx.translate(p.x,p.y); cx.rotate(p.rot);
+      cx.fillStyle=p.col; cx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+      cx.restore();
+    });
+    if(alive&&fr++<360) requestAnimationFrame(draw);
+    else cx.clearRect(0,0,cv.width,cv.height);
+  })();
+}
+
+/* ── Smooth scroll ── */
+function goTo(sel){ document.querySelector(sel)?.scrollIntoView({behavior:'smooth'}); }
+document.querySelectorAll('a[href^="#"]').forEach(a=>{
+  a.addEventListener('click',e=>{
+    const t=document.querySelector(a.getAttribute('href'));
+    if(t){ e.preventDefault(); t.scrollIntoView({behavior:'smooth'}); }
+  });
+});
+
+/* ── Init ── */
+renderCards(DATA);
+</script>
+</body>
+</html>
