@@ -347,6 +347,10 @@
     @keyframes bounce { 0%{transform:scale(1)} 35%{transform:scale(1.07)} 65%{transform:scale(.97)} 100%{transform:scale(1)} }
     @keyframes shake  { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-6px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
     .qfb { font-size: 15px; line-height: 1.5; letter-spacing: -.224px; margin-top: 18px; min-height: 20px; color: var(--on-dark); }
+    .qtimer { margin-bottom: 10px; }
+    .qtlabel { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--primary-on-dark); background: rgba(41,151,255,.15); padding: 3px 12px; border-radius: 9999px; margin-bottom: 14px; }
+    .qtime-num { font-size: 13px; color: var(--muted); text-align: right; margin-bottom: 4px; letter-spacing: -.12px; }
+    .qopt-sm { font-size: 15px; padding: 14px 16px; font-weight: 400; text-align: left; line-height: 1.4; }
 
     /* ── Confetti canvas ── */
     #cv { position: fixed; inset: 0; pointer-events: none; z-index: 9998; }
@@ -469,8 +473,11 @@
       <p class="st dk rv" style="transition-delay:.08s">내가 얼마나 알고 있는지 확인해봐요.</p>
       <div class="qwrap rv" style="transition-delay:.14s">
         <div class="qbar"><div class="qfill" id="qfill" style="width:0"></div></div>
+        <p class="qtime-num" id="qtnum" style="visibility:hidden">⏱ 15</p>
+        <div class="qbar qtimer"><div id="qtbar" style="height:100%;width:100%;border-radius:2px;background:var(--primary-on-dark);transition:none"></div></div>
         <p class="qscore" id="qsc">총 5문제</p>
-        <p class="qtext"  id="qtx">설명을 읽고 해당하는 신조어를 맞혀보세요!</p>
+        <p class="qtlabel" id="qlbl" style="visibility:hidden">빈칸 채우기</p>
+        <p class="qtext"  id="qtx">예문을 읽고 빈칸에 들어갈 신조어를 맞혀보세요!</p>
         <div class="qopts" id="qopts">
           <button class="btn" onclick="startQ()" style="grid-column:span 2;justify-self:center;padding:14px 40px;font-size:18px">퀴즈 시작하기</button>
         </div>
@@ -736,27 +743,84 @@ function toast(msg){
 }
 
 /* ── Quiz ── */
+let qTimer=null, qTimeLeft=0;
+const QT=15;
+
+// 예문에서 단어를 ___ 로 치환
+function mkBlank(d){
+  const ex=d.ex;
+  // 정확히 일치하는 경우
+  if(ex.includes(d.term)) return ex.replaceAll(d.term,'___');
+  // 어미 제거 후 탐색 (킹받다→킹받, 취존합니다→취존 등)
+  const stem=d.term.endsWith('다')?d.term.slice(0,-1):d.term;
+  const esc=stem.replace(/[.*+?^${}()|[\]\\·]/g,'\\$&');
+  const blanked=ex.replace(new RegExp(esc+'[가-힣]{0,4}','g'),'___');
+  if(blanked!==ex) return blanked;
+  // · 앞 첫 부분으로 재시도 (테토·에겐 → 테토)
+  const first=d.term.split(/[·\s]/)[0];
+  if(first&&ex.includes(first))
+    return ex.replace(new RegExp(first.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'[가-힣]{0,3}','g'),'___');
+  return ex;
+}
+
+// 같은 카테고리 오답 우선 선택 (헷갈리게)
+function getSimilarWrongs(d,n){
+  const same=DATA.filter(x=>x.term!==d.term&&x.cat===d.cat);
+  const rest=DATA.filter(x=>x.term!==d.term&&x.cat!==d.cat);
+  return [...same,...rest].sort(()=>Math.random()-.5).slice(0,n).map(x=>x.term);
+}
+
+function setTimerBar(t){
+  const bar=document.getElementById('qtbar');
+  const num=document.getElementById('qtnum');
+  bar.style.width=(t/QT*100)+'%';
+  bar.style.background=t>8?'var(--primary-on-dark)':t>4?'#ff9f0a':'#ff3b30';
+  num.textContent=`⏱ ${t}`;
+}
+
 function startQ(){
-  qArr=[...DATA].sort(()=>Math.random()-.5).slice(0,5).map(d=>({
-    def:d.def, correct:d.term, ex:d.ex,
-    opts:[d.term,...DATA.filter(x=>x.term!==d.term).sort(()=>Math.random()-.5).slice(0,3).map(x=>x.term)].sort(()=>Math.random()-.5)
+  const pool=[...DATA].sort(()=>Math.random()-.5).slice(0,5);
+  qArr=pool.map(d=>({
+    hint: mkBlank(d),
+    correct: d.term,
+    def: d.def,
+    opts: [d.term,...getSimilarWrongs(d,3)].sort(()=>Math.random()-.5)
   }));
   qIdx=0; qScore=0; qDone=false; showQ();
 }
 
 function showQ(){
+  clearInterval(qTimer);
   const q=qArr[qIdx];
   document.getElementById('qfill').style.width=(qIdx/qArr.length*100)+'%';
   document.getElementById('qsc').textContent=`${qIdx+1} / ${qArr.length} 문제`;
   document.getElementById('qfb').textContent='';
   document.getElementById('qnxt').style.display='none';
+  document.getElementById('qlbl').style.visibility='visible';
+  document.getElementById('qlbl').textContent='빈칸 채우기';
+  document.getElementById('qtnum').style.visibility='visible';
   qDone=false;
+
+  // 타이머 바 초기화
+  const bar=document.getElementById('qtbar');
+  bar.style.transition='none';
+  bar.style.width='100%';
+  bar.style.background='var(--primary-on-dark)';
+  document.getElementById('qtnum').textContent=`⏱ ${QT}`;
 
   const tx=document.getElementById('qtx');
   tx.classList.add('out');
   setTimeout(()=>{
-    tx.textContent=`"${q.def.slice(0,80)}…"`;
+    tx.textContent=q.hint;
     tx.classList.remove('out');
+    // 타이머 시작
+    setTimeout(()=>{ bar.style.transition='width 1s linear, background .3s'; },50);
+    qTimeLeft=QT;
+    qTimer=setInterval(()=>{
+      qTimeLeft--;
+      setTimerBar(qTimeLeft);
+      if(qTimeLeft<=0){ clearInterval(qTimer); timeUp(); }
+    },1000);
   },220);
 
   document.getElementById('qopts').innerHTML=q.opts.map((_,i)=>
@@ -764,8 +828,26 @@ function showQ(){
   ).join('');
 }
 
+function timeUp(){
+  if(qDone) return; qDone=true;
+  const q=qArr[qIdx];
+  document.querySelectorAll('.qopt').forEach((b,i)=>{
+    b.disabled=true;
+    if(q.opts[i]===q.correct) b.classList.add('ok');
+  });
+  const fb=document.getElementById('qfb');
+  fb.style.color='#ff9f0a';
+  fb.textContent=`⏱ 시간 초과! 정답은 "${q.correct}"이에요. ${q.def}`;
+  if(qIdx<qArr.length-1) document.getElementById('qnxt').style.display='block';
+  else setTimeout(endQ,2400);
+}
+
 function ansQ(oi){
   if(qDone) return; qDone=true;
+  clearInterval(qTimer);
+  // 타이머 바 즉시 정지
+  const bar=document.getElementById('qtbar');
+  bar.style.transition='none';
   const q=qArr[qIdx];
   const sel=q.opts[oi];
   document.querySelectorAll('.qopt').forEach((b,i)=>{
@@ -775,17 +857,24 @@ function ansQ(oi){
   });
   const fb=document.getElementById('qfb');
   if(sel===q.correct){
-    qScore++; fb.textContent='정답! '+q.ex; fb.style.color='#34c759';
+    qScore++;
+    fb.style.color='#34c759';
+    fb.textContent=`정답! ${q.def}`;
   } else {
-    fb.textContent=`틀렸어요. 정답은 "${q.correct}"이에요. ${q.ex}`; fb.style.color='#ff6b6b';
+    fb.style.color='#ff6b6b';
+    fb.textContent=`틀렸어요. 정답은 "${q.correct}"이에요. ${q.def}`;
   }
   if(qIdx<qArr.length-1) document.getElementById('qnxt').style.display='block';
-  else setTimeout(endQ,1700);
+  else setTimeout(endQ,2500);
 }
 
 function nextQ(){ qIdx++; showQ(); }
 
 function endQ(){
+  clearInterval(qTimer);
+  document.getElementById('qlbl').style.visibility='hidden';
+  document.getElementById('qtnum').style.visibility='hidden';
+  document.getElementById('qtbar').style.width='0';
   const t=qArr.length;
   const msg=qScore===t?'완벽해요! 신조어 마스터!':qScore>=4?'거의 다 맞혔어요!':qScore>=2?'꽤 알고 있네요!':'조금 더 공부해봐요!';
   document.getElementById('qfill').style.width='100%';
